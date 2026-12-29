@@ -384,15 +384,16 @@ class Listener:
 # -------------------------------------------------------------------- system
 
 def interface():
-    """(lab address or None, isolated). Isolated: only the lab address, no default route."""
+    """(lab address or None, isolated). Isolated: no other address on any card, no default route."""
     try:
-        info = json.loads(run("ip", "-j", "-4", "addr", "show", "dev", IFACE).stdout or "[]")
+        info = json.loads(run("ip", "-j", "-4", "addr", "show", "up").stdout or "[]")
         routes = json.loads(run("ip", "-j", "-4", "route", "show", "default").stdout or "[]")
     except ValueError:
         return None, False
-    addrs = [a["local"] for i in info for a in i.get("addr_info", [])]
+    addrs = [a["local"] for i in info if i.get("ifname") == IFACE for a in i.get("addr_info", [])]
+    others = [a for i in info if i.get("ifname") not in (IFACE, "lo") for a in i.get("addr_info", [])]
     ip = LAB_IP if LAB_IP in addrs else (addrs[0] if addrs else None)
-    return ip, addrs == [LAB_IP] and not routes
+    return ip, addrs == [LAB_IP] and not routes and not others
 
 
 def redirect_packets():

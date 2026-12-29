@@ -34,7 +34,7 @@ NFT
   printf '{"sample":"%s","started_at":"%s","capture":"%s","dns_offset":%s,"http_offset":%s}\n' \
     "$name" "$(date --iso-8601=seconds)" "$f" "$dns_off" "$http_off" > /var/lib/lab/session.json
   echo "lab is up. capture: $f"
-  out="$(ip -4 route show default | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u | xargs)"
+  out="$(ip -4 -o addr show up | awk -v i="$IF" '$2 != "lo" && $2 != i {print $2}' | sort -u | xargs)"
   [ -z "$out" ] || echo "WARNING: this machine still has a way out ($out). Unplug that card before you start a sample."
   [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 0 ] || echo "WARNING: ip_forward is on, so Windows could reach other networks through this machine."
   exit 0;;

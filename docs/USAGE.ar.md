@@ -30,6 +30,8 @@ flowchart LR
 
 ## شاشات اللوحة
 
+<div dir="rtl">
+
 | الشاشة | ما تفعله فيها |
 |---|---|
 | الجلسة | البدء والإيقاف، وحالة الخدمات، وعدد الاتصالات المحوّلة، وشارة العزل |
@@ -39,11 +41,15 @@ flowchart LR
 | الالتقاطات | ملفات pcap وتنزيلها |
 | المؤشرات | النطاقات والعناوين والروابط، بنسخ defanged وجدول Markdown |
 
+</div>
+
 `F5` للتحديث و`Ctrl+Q` للخروج. تعمل `lab-gui` من شاشة نصية بلا سطح مكتب.
 
 شارة العزل تفحص شبكة ديبيان فقط، وتقول إن الآلة غير معزولة ما دام كارت الإدارة موصولاً. هذا مقصود.
 
 ## ماذا أفعل إذا
+
+<div dir="rtl">
 
 | الحالة | الخطوة |
 |---|---|
@@ -56,7 +62,11 @@ flowchart LR
 | `WARNING: this machine still has a way out` | كارت الإدارة موصول. افصله من جهازك: `isolation.sh manage-off DEBIAN_VM` |
 | اللوحة لا تفتح | `systemctl status byt3-control` ثم `journalctl -u byt3-control` |
 
+</div>
+
 ## المكونات
+
+<div dir="rtl">
 
 | المكون | مكانه بعد التثبيت | دوره |
 |---|---|---|
@@ -68,10 +78,14 @@ flowchart LR
 | `inetsim.service` | systemd | يضمن إغلاق كل عمليات INetSim عند الإيقاف |
 | `dnsmasq-lab.conf` | `/etc/dnsmasq.d/lab.conf` | كل اسم يشير إلى `10.10.10.1` |
 
+</div>
+
 السجلات: `/var/log/dnsmasq-lab.log` و`/var/log/inetsim/service.log`. القواعد التي تضيفها من اللوحة: `/etc/dnsmasq.d/lab-rules.conf`.
 
 ## الـ API
 محلي فقط. طلبات التعديل تحتاج الترويسة `X-Lab: 1`.
+
+<div dir="rtl">
 
 | الطلب | النتيجة |
 |---|---|
@@ -84,6 +98,8 @@ flowchart LR
 | `GET` و`POST /api/listeners` | المنافذ المفتوحة، أو فتح منفذ |
 | `DELETE /api/listeners/PORT` | إغلاق منفذ |
 | `POST /api/session/start` و`/stop` | بدء الجلسة وإيقافها |
+
+</div>
 
 ```bash
 curl -s http://127.0.0.1:8088/api/iocs
