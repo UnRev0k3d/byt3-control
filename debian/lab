@@ -1,0 +1,52 @@
+#!/bin/bash
+# Malware lab session control: sudo lab start [name] | stop | status
+IF="${LAB_IF:-enp0s3}"; IP=10.10.10.1
+CAPDIR="$(getent passwd "${SUDO_USER:-root}" | cut -d: -f6)/captures"
+[ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
+case "$1" in
+start)
+  name="${2:-sample}"
+  [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "name: letters, digits, . _ - only"; exit 1; }
+  ip -4 -br addr show dev "$IF" | grep -q " $IP/" || {
+    echo "$IF does not have $IP. In isolated mode run: sudo nmcli con up lab"; exit 1; }
+  systemctl is-active -q lab-capture && { echo "already running, use: sudo lab stop"; exit 1; }
+  size() { stat -c %s "$1" 2>/dev/null || echo 0; }
+  dns_off=$(size /var/log/dnsmasq-lab.log); http_off=$(size /var/log/inetsim/service.log)
+  systemctl start dnsmasq inetsim || exit 1
+  pid=$(systemctl show -p MainPID --value inetsim)
+  for i in $(seq 40); do sed -n "/main process started (PID $pid)/,\$p" /var/log/inetsim/main.log | grep -q "Simulation running" && ss -lun | grep -q "$IP:53 " && ok=1 && break; sleep 0.5; done
+  [ -n "$ok" ] || { echo "services did not come up"; systemctl stop inetsim dnsmasq; exit 1; }
+  nft delete table ip lab 2>/dev/null
+  nft -f - <<NFT || exit 1
+table ip lab {
+  chain pre {
+    type nat hook prerouting priority dstnat;
+    iifname "$IF" ip daddr != $IP counter redirect
+  }
+}
+NFT
+  install -d -o "${SUDO_USER:-root}" "$CAPDIR"
+  f="$CAPDIR/$(date +%F_%H%M%S)_$name.pcap"
+  systemd-run -q --collect --unit=lab-capture /usr/bin/tcpdump -i "$IF" -nn -U -w "$f" || exit 1
+  sleep 1; systemctl is-active -q lab-capture || { echo "capture FAILED"; exit 1; }
+  # read by the byt3-control dashboard (all values are validated or generated here)
+  install -d -m 755 /var/lib/lab
+  printf '{"sample":"%s","started_at":"%s","capture":"%s","dns_offset":%s,"http_offset":%s}\n' \
+    "$name" "$(date --iso-8601=seconds)" "$f" "$dns_off" "$http_off" > /var/lib/lab/session.json
+  echo "lab is up. capture: $f"
+  out="$(ip -4 route show default | sed -n 's/.* dev \([^ ]*\).*/\1/p' | sort -u | xargs)"
+  [ -z "$out" ] || echo "WARNING: this machine still has a way out ($out). Unplug that card before you start a sample."
+  [ "$(cat /proc/sys/net/ipv4/ip_forward)" = 0 ] || echo "WARNING: ip_forward is on, so Windows could reach other networks through this machine."
+  exit 0;;
+stop)
+  systemctl stop lab-capture 2>/dev/null
+  systemctl stop inetsim dnsmasq
+  nft delete table ip lab 2>/dev/null
+  if pgrep -f '^inetsim_' >/dev/null; then echo "WARNING: inetsim processes left"; exit 1; fi
+  echo "lab is down. captures in $CAPDIR";;
+status)
+  for u in dnsmasq inetsim lab-capture; do echo "$u: $(systemctl is-active $u)"; done
+  nft list table ip lab 2>/dev/null | grep counter || echo "redirect: off"
+  ip -4 -br addr show dev "$IF";;
+*) echo "usage: sudo lab start [name] | stop | status"; exit 1;;
+esac

@@ -1,0 +1,73 @@
+#!/usr/bin/python3
+"""byt3-control window. Works in a desktop, or from the text console through cage."""
+import os
+import sys
+
+if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+    os.environ.setdefault("WLR_RENDERER", "pixman")
+    os.environ.setdefault("WLR_NO_HARDWARE_CURSORS", "1")
+    try:
+        os.execvp("cage", ["cage", "--", os.path.abspath(__file__)])
+    except OSError:
+        sys.exit("cage is not installed: sudo apt install cage")
+
+os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
+os.environ.setdefault("WEBKIT_DISABLE_COMPOSITING_MODE", "1")
+import gi
+gi.require_version("Gdk", "3.0")
+gi.require_version("Gtk", "3.0")
+gi.require_version("WebKit2", "4.1")
+from gi.repository import Gdk, GLib, Gtk, WebKit2
+
+BASE = f"http://127.0.0.1:{os.environ.get('LAB_PORT', '8088')}/"
+
+
+def decide(view, decision, kind):
+    """Stay on the local page; pcap responses become downloads."""
+    if kind == WebKit2.PolicyDecisionType.RESPONSE:
+        if not decision.is_mime_type_supported():
+            decision.download()
+            return True
+        return False
+    uri = decision.get_navigation_action().get_request().get_uri()
+    if kind == WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION or not uri.startswith(BASE):
+        decision.ignore()
+        return True
+    return False
+
+
+def on_download(_context, download):
+    def destination(item, name):
+        folder = os.path.join(GLib.get_home_dir(), "Downloads")
+        os.makedirs(folder, exist_ok=True)
+        item.set_allow_overwrite(True)
+        item.set_destination("file://" + os.path.join(folder, os.path.basename(name)))
+        return True
+    download.connect("decide-destination", destination)
+
+
+def on_key(_window, event):
+    ctrl = event.state & Gdk.ModifierType.CONTROL_MASK
+    if ctrl and event.keyval in (Gdk.KEY_q, Gdk.KEY_Q):
+        Gtk.main_quit()
+        return True
+    if event.keyval == Gdk.KEY_F5:
+        view.reload()
+        return True
+    return False
+
+
+context = WebKit2.WebContext.new_ephemeral()
+context.set_cache_model(WebKit2.CacheModel.DOCUMENT_VIEWER)
+context.connect("download-started", on_download)
+view = WebKit2.WebView.new_with_context(context)
+view.connect("decide-policy", decide)
+view.connect("context-menu", lambda *a: True)
+window = Gtk.Window(title="byt3-control")
+window.set_default_size(1280, 720)
+window.connect("destroy", Gtk.main_quit)
+window.connect("key-press-event", on_key)
+window.add(view)
+view.load_uri(BASE)
+window.show_all()
+Gtk.main()

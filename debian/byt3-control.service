@@ -1,0 +1,16 @@
+[Unit]
+Description=byt3-control dashboard (loopback only)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /opt/byt3-control/lab_server.py
+Environment=SUDO_USER=user
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+
+[Install]
+WantedBy=multi-user.target

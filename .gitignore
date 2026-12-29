@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pcap
+*.7z
+*.zip
+*.exe
+*.msi

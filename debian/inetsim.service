@@ -1,0 +1,15 @@
+[Unit]
+Description=INetSim internet service simulation (lab)
+After=network.target
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/rm -f /run/inetsim.pid
+ExecStart=/usr/bin/inetsim
+# TERM the main process so it writes its report, then kill any child left behind
+KillMode=mixed
+TimeoutStopSec=15
+ExecStopPost=-/usr/bin/rm -f /run/inetsim.pid
+
+[Install]
+WantedBy=multi-user.target
