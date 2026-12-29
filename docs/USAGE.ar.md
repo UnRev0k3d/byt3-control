@@ -71,8 +71,8 @@ flowchart LR
 | المكون | مكانه بعد التثبيت | دوره |
 |---|---|---|
 | `debian/lab` | `/usr/local/sbin/lab` | يبدأ الجلسة ويوقفها. يعمل دون اللوحة |
-| `backend/lab_server.py` | `/opt/byt3-control/` | يقرأ السجلات والحزم ويقدمها JSON |
-| `web/` | `/opt/byt3-control/web/` | الواجهة |
+| `backend/lab_server.py` | `/opt/byt3-control/`‎ | يقرأ السجلات والحزم ويقدمها JSON |
+| `web/`‎ | `/opt/byt3-control/web/`‎ | الواجهة |
 | `debian/lab-gui` | `/usr/local/bin/lab-gui` | نافذة تعرض الواجهة بلا متصفح |
 | `byt3-control.service` | systemd | يشغّل الخادم على `127.0.0.1:8088` |
 | `inetsim.service` | systemd | يضمن إغلاق كل عمليات INetSim عند الإيقاف |

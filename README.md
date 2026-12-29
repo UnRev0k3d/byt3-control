@@ -6,6 +6,8 @@ Local control panel for a malware analysis lab. A Debian machine plays the inter
 
 The panel's interface is currently in Arabic. The `lab` command and the API are in English.
 
+<p align="center"><img src="docs/images/preview.png" alt="The live view: DNS, HTTP and direct connections (demo data)" width="640"></p>
+
 ## Features
 - **One session, one command:** `lab start` brings up DNS, fake services, address redirection and packet capture together, and `lab stop` closes them all.
 - **Fixed addresses are caught:** an nftables rule redirects connections made straight to an IP address to this machine, on the same port, so attempts that never use DNS still appear in the live view and the pcap.
